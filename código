@@ -1,0 +1,37 @@
+const int BOTAO_ONIBUS = 2;
+const int BOTAO_AVISOS = 4;
+const int BOTAO_ALERTA = 7;
+const int BOTAO_MANUTENCAO = 8;
+const int BOTAO_CONFIRMAR = 12;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(BOTAO_ONIBUS, INPUT_PULLUP);
+  pinMode(BOTAO_AVISOS, INPUT_PULLUP);
+  pinMode(BOTAO_ALERTA, INPUT_PULLUP);
+  pinMode(BOTAO_MANUTENCAO, INPUT_PULLUP);
+  pinMode(BOTAO_CONFIRMAR, INPUT_PULLUP);
+}
+
+void loop() {
+  if (digitalRead(BOTAO_ONIBUS) == LOW) {
+    Serial.println("ONIBUS");
+    delay(300);
+  }
+  if (digitalRead(BOTAO_AVISOS) == LOW) {
+    Serial.println("AVISOS");
+    delay(300);
+  }
+  if (digitalRead(BOTAO_ALERTA) == LOW) {
+    Serial.println("ALERTA");
+    delay(300);
+  }
+  if (digitalRead(BOTAO_MANUTENCAO) == LOW) {
+    Serial.println("MANUTENCAO");
+    delay(300);
+  }
+  if (digitalRead(BOTAO_CONFIRMAR) == LOW) {
+    Serial.println("CONFIRMAR");
+    delay(300);
+  }
+}
