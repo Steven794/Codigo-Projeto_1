@@ -1,37 +1,63 @@
-const int BOTAO_ONIBUS = 2;
-const int BOTAO_AVISOS = 4;
-const int BOTAO_ALERTA = 7;
-const int BOTAO_MANUTENCAO = 8;
-const int BOTAO_CONFIRMAR = 12;
+// MovBus · Totem — botões físicos (setas + confirmar)
+// Cada botão liga o pino ao GND (INPUT_PULLUP: solto = HIGH, pressionado = LOW).
+// O site (movbus_totem.html) lê estas palavras pela porta serial a 9600 baud.
+
+struct Botao {
+  uint8_t pino;
+  const char* comando;
+  bool repete;               // true = segurar repete o comando (útil para rolar a lista)
+  bool estavaSolto;
+  unsigned long proximoEnvio; // quando a repetição pode disparar
+};
+
+Botao botoes[] = {
+  {2,  "CIMA",      true,  true, 0},
+  {4,  "BAIXO",     true,  true, 0},
+  {7,  "ESQUERDA",  false, true, 0},
+  {8,  "DIREITA",   false, true, 0},
+  {12, "CONFIRMAR", false, true, 0},
+  {13, "ALERTA",    false, true, 0},  // Emergência
+};
+
+const int TOTAL = sizeof(botoes) / sizeof(botoes[0]);
+const unsigned long ANTI_RUIDO_MS = 40;       // ignora "tremida" do contato
+const unsigned long ATRASO_REPETIR_MS = 500;  // tempo segurando até começar a repetir
+const unsigned long INTERVALO_REPETIR_MS = 250;
 
 void setup() {
   Serial.begin(9600);
-  pinMode(BOTAO_ONIBUS, INPUT_PULLUP);
-  pinMode(BOTAO_AVISOS, INPUT_PULLUP);
-  pinMode(BOTAO_ALERTA, INPUT_PULLUP);
-  pinMode(BOTAO_MANUTENCAO, INPUT_PULLUP);
-  pinMode(BOTAO_CONFIRMAR, INPUT_PULLUP);
+  for (int i = 0; i < TOTAL; i++) {
+    pinMode(botoes[i].pino, INPUT_PULLUP);
+  }
 }
 
 void loop() {
-  if (digitalRead(BOTAO_ONIBUS) == LOW) {
-    Serial.println("ONIBUS");
-    delay(300);
-  }
-  if (digitalRead(BOTAO_AVISOS) == LOW) {
-    Serial.println("AVISOS");
-    delay(300);
-  }
-  if (digitalRead(BOTAO_ALERTA) == LOW) {
-    Serial.println("ALERTA");
-    delay(300);
-  }
-  if (digitalRead(BOTAO_MANUTENCAO) == LOW) {
-    Serial.println("MANUTENCAO");
-    delay(300);
-  }
-  if (digitalRead(BOTAO_CONFIRMAR) == LOW) {
-    Serial.println("CONFIRMAR");
-    delay(300);
+  unsigned long agora = millis();
+
+  for (int i = 0; i < TOTAL; i++) {
+    Botao &b = botoes[i];
+    bool pressionado = (digitalRead(b.pino) == LOW);
+
+    if (pressionado && b.estavaSolto) {
+      // Novo aperto: confirma que não foi ruído e envia.
+      delay(ANTI_RUIDO_MS);
+      if (digitalRead(b.pino) == LOW) {
+        Serial.println(b.comando);
+        b.estavaSolto = false;
+        b.proximoEnvio = agora + ATRASO_REPETIR_MS;
+      }
+    } else if (pressionado && !b.estavaSolto && b.repete) {
+      // Segurando: repete CIMA/BAIXO.
+      if ((long)(agora - b.proximoEnvio) >= 0) {
+        Serial.println(b.comando);
+        b.proximoEnvio = agora + INTERVALO_REPETIR_MS;
+      }
+    } else if (!pressionado && !b.estavaSolto) {
+      // Soltou: libera para o próximo aperto.
+      delay(ANTI_RUIDO_MS);
+      if (digitalRead(b.pino) == HIGH) {
+        b.estavaSolto = true;
+      }
+    }
   }
 }
