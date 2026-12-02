@@ -1,0 +1,1057 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1d2549" />
+    <title>MovBus · Parada Olinda</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
+    <style>
+@font-face{font-family:"Codec Pro";font-weight:400;font-display:swap;src:local("Codec Pro"),local("CodecPro-Regular"),url("fonts/CodecPro-Regular.woff2") format("woff2")}
+@font-face{font-family:"Codec Pro";font-weight:700;font-display:swap;src:local("Codec Pro Bold"),local("CodecPro-Bold"),url("fonts/CodecPro-Bold.woff2") format("woff2")}
+@font-face{font-family:"Codec Pro";font-weight:800;font-display:swap;src:local("Codec Pro ExtraBold"),local("CodecPro-ExtraBold"),url("fonts/CodecPro-ExtraBold.woff2") format("woff2")}
+:root{color-scheme:dark;--navy:#1d2549;--lime:#bdf347;--bg:#1d2549;--card:rgba(255,255,255,.08);--card-2:rgba(255,255,255,.14);--line:rgba(255,255,255,.26);--text:#fff;--muted:rgba(255,255,255,.78);--ink:#1d2549;--alert:#ff8f7a;--display:"Codec Pro","DM Sans",system-ui,sans-serif;--body:"DM Sans",system-ui,"Segoe UI",sans-serif;font:400 clamp(16px,.9vw + 5px,30px)/1.45 var(--body)}
+html.grande{font-size:clamp(20px,1.2vw + 6px,40px)}
+body.contraste{--bg:#000;--navy:#000;--card:#111;--card-2:#1c1c1c;--line:#ddd;--muted:#fff;--ink:#000}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text)}
+button,input{font:inherit}
+button{cursor:pointer;color:inherit}
+button:focus-visible,input:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+button:disabled{opacity:.6}
+.wrap{max-width:1760px;margin:auto;padding:0 clamp(16px,3.4vw,72px)}
+.top,.brand,.meta,.controls,.foot,.panelhead,.tag,.tabs button,.operator,.featured{display:flex;align-items:center}
+.top{justify-content:space-between;gap:1rem;padding-block:1.1rem}
+.brand{gap:.7rem;font:800 1.7rem/1 var(--display);letter-spacing:-.02em}
+.brandmark{width:2.3rem;height:2.3rem;border-radius:50%;background:var(--lime);display:grid;place-items:center}
+.bus{width:1rem;height:1.15rem;border:2px solid var(--ink);border-radius:4px;position:relative;background:linear-gradient(to bottom,transparent 12%,var(--ink) 12% 51%,transparent 51%)}
+.bus:before,.bus:after{content:"";position:absolute;bottom:2px;width:2px;height:2px;border-radius:100%;background:var(--ink);box-shadow:0 5px 0 1px var(--ink)}
+.bus:before{left:1px}.bus:after{right:1px}
+.meta{gap:1rem;color:var(--muted);font-size:.95rem}
+.badge{padding:.3rem .85rem;border:1.5px solid var(--lime);color:var(--lime);border-radius:2rem;font-weight:700;white-space:nowrap}
+.clock{font:700 1.9rem/1 var(--display);color:var(--text);font-variant-numeric:tabular-nums}
+.hero{position:relative;isolation:isolate;overflow:hidden;background:var(--card);border-radius:2rem;padding:clamp(1.5rem,3vw,2.8rem) clamp(1.5rem,3.5vw,3.2rem)}
+.mapart{position:absolute;z-index:-1;top:-30%;right:-9%;width:52%;height:160%;border-radius:50%;background:var(--card-2);overflow:hidden}
+.rail{position:absolute;left:-10%;top:50%;width:120%;border-top:5px solid var(--lime);color:var(--lime);transform:rotate(-28deg)}
+.rail.alt{top:42%;color:#fff;border-top-color:#fff;opacity:.55;transform:rotate(24deg)}
+.rail:before,.rail:after{content:"";position:absolute;top:-12px;left:32%;width:15px;height:15px;border-radius:50%;background:var(--navy);border:3px solid currentColor}
+.rail:after{left:68%}
+.kicker{margin:0 0 .5rem;font-weight:700;color:var(--lime)}
+.hero .kicker{display:inline-block;background:var(--lime);color:var(--ink);padding:.3rem .95rem;border-radius:.6rem;margin:0}
+.hero h1{margin:.9rem 0 .6rem;max-width:62%;font:800 clamp(2.2rem,4.4vw,4.4rem)/1 var(--display);letter-spacing:-.02em;color:var(--lime)}
+.hero p:last-of-type{margin:0;color:var(--muted);font-size:1.1rem}
+.tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin:1.3rem 0}
+.tabs button{gap:.55rem;font-weight:700;border:1.5px solid var(--line);border-radius:3rem;background:transparent;padding:.6rem 1.25rem}
+.tabs button:hover:not([aria-current=page]),.control:hover,.tool:hover{background:var(--card-2)}
+.tabs button[aria-current=page]{background:var(--lime);border-color:var(--lime);color:var(--ink)}
+.ico svg{display:block;width:1.2em;height:1.2em;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);gap:1.2rem;align-items:start}
+.panel{background:var(--card);border-radius:1.6rem;padding:1.4rem 1.6rem;min-width:0}
+.panelhead{justify-content:space-between;gap:.5rem;margin-bottom:1rem}
+.panel h2,.panel h3{margin:0;line-height:1.1}
+.panel h2{font:800 2.1rem/1.1 var(--display);letter-spacing:-.01em}
+.panel h3{font:700 1.25rem/1.1 var(--display)}
+.count,.small,.desc,.hint,.subhead{color:var(--muted);font-size:.93rem}
+.subhead{margin:0 0 .9rem}.desc{margin:.3rem 0 0}.hint{margin:.8rem 0 0}.count{white-space:nowrap}
+.rows{display:grid;gap:.55rem}
+.row{display:flex;align-items:center;gap:1rem;width:100%;min-height:3.6rem;text-align:left;border:1.5px solid transparent;border-radius:1.2rem;padding:.8rem 1rem;background:var(--card)}
+.row.sel{background:var(--lime);border-color:var(--lime);color:var(--ink)}
+.number{display:inline-grid;place-items:center;min-width:4.4rem;height:3.2rem;padding:0 .8rem;border:2px solid var(--lime);border-radius:3rem;font:800 1.5rem/1 var(--display);font-variant-numeric:tabular-nums}
+.sel .number{border-color:var(--ink);color:var(--ink)}
+.featured{gap:.8rem}
+.featured .number{background:var(--lime);color:var(--ink)}
+.grow{flex:1;min-width:0}
+.name{display:block;font-weight:700;font-size:1.12rem;line-height:1.2}
+.tag{gap:.4rem;margin-top:.25rem;font-size:.85rem;color:var(--muted)}
+.tag.gps{color:var(--lime)}
+.sel .tag,.sel .desc,.sel .eta,.sel .eta small,.sel .switch{color:var(--ink)}
+.signal{display:inline-block;width:.8rem;height:.7rem;background:linear-gradient(to right,currentColor 0 20%,transparent 20% 38%,currentColor 38% 61%,transparent 61% 76%,currentColor 76%);clip-path:polygon(0 68%,32% 68%,32% 38%,66% 38%,66% 0,100% 0,100% 100%,0 100%)}
+.dial{height:.73rem;width:.73rem;border:1.5px solid currentColor;border-radius:50%;position:relative}
+.dial:after{content:"";position:absolute;left:42%;top:15%;width:25%;height:38%;border:solid currentColor;border-width:0 0 1px 1px}
+.eta{white-space:nowrap;font:800 1.9rem/1 var(--display);font-variant-numeric:tabular-nums}
+.eta small{font:500 .85rem var(--body);color:var(--muted)}
+.switch{font-size:.9rem;font-weight:700;color:var(--lime)}
+.side{background:var(--card-2)}
+.route{margin:1.1rem 0 .6rem;padding:0;list-style:none}
+.route li{position:relative;display:flex;gap:.7rem;align-items:baseline;padding:0 0 1.1rem 1.6rem;color:var(--muted)}
+.route li:before{content:"";position:absolute;top:.4rem;left:0;width:.6rem;height:.6rem;border:2px solid var(--lime);border-radius:50%;background:var(--navy);z-index:1}
+.route li:not(:last-child):after{content:"";position:absolute;left:.3rem;top:.6rem;bottom:-.6rem;border-left:2px solid var(--lime)}
+.route li:last-child{padding-bottom:0}
+.route li.current{color:var(--lime);font-weight:700}
+.route li.current:before{background:var(--lime)}
+.route em{display:block;font-size:.8rem;font-style:normal;font-weight:500;color:var(--muted)}
+.route .past{opacity:.7}
+.sep{border-top:1px solid var(--line);margin-top:1rem;padding-top:.9rem}
+.times{display:flex;gap:.5rem;flex-wrap:wrap;list-style:none;padding:0}
+.times li{padding:.35rem .9rem;border:1.5px solid var(--lime);border-radius:3rem;font-weight:700}
+.warn{box-shadow:inset 0 0 0 2px var(--alert)}
+.warn .kicker,.warning{color:var(--alert)}
+.helpnums{display:flex;gap:1.4rem;flex-wrap:wrap;color:var(--muted);margin:1rem 0}
+.helpnums b{display:block;font:800 1.9rem var(--display);color:var(--text)}
+.controls{gap:.5rem;flex-wrap:wrap;margin:1.2rem 0 .6rem}
+.control,.tool{border:1.5px solid var(--line);background:transparent;border-radius:.9rem;padding:.5rem .8rem;font-weight:700}
+.control{min-width:2.7rem;min-height:2.7rem}
+.control.ok{color:var(--lime);border-color:var(--lime)}
+.control.sos{color:var(--alert);border-color:var(--alert);margin-left:.3rem}
+.keyhint{margin-left:auto;font-size:.9rem;color:var(--muted)}
+.foot{justify-content:space-between;gap:.7rem;flex-wrap:wrap;padding:.8rem 0 1.2rem;border-top:1px solid var(--line);color:var(--muted);font-size:.88rem}
+.operator{gap:.6rem;flex-wrap:wrap}
+.tool{font-size:.85rem;color:var(--text)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (max-width:860px){.grid{grid-template-columns:1fr}.meta .date,.preview{display:none}.hero h1{max-width:88%}.mapart{width:75%;opacity:.55}.keyhint{width:100%;margin:0}}
+@media (max-width:540px){.top{flex-wrap:wrap}.meta{flex-wrap:wrap}.tabs{display:grid;grid-template-columns:1fr 1fr}.tabs button{justify-content:center;padding-inline:.4rem}.row{gap:.6rem}.number{min-width:3.6rem}.grande .row{flex-wrap:wrap}.grande .tabs .ico{display:none}.hero h1{max-width:100%}}
+@media (orientation:portrait) and (min-width:600px){.grid{grid-template-columns:minmax(0,1fr)}.preview{display:block}.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.tabs button{justify-content:center;padding-inline:.25rem}.grande .tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div class="top">
+          <div class="brand">
+            <span class="brandmark" aria-hidden="true"><i class="bus"></i></span>MovBus
+          </div>
+          <div class="meta">
+            <span class="badge">Dados simulados</span><span class="date" id="date"></span><time class="clock" id="clock"></time>
+          </div>
+        </div>
+        <div class="hero">
+          <div class="mapart" aria-hidden="true"><i class="rail"></i><i class="rail alt"></i></div>
+          <p class="kicker">Parada de ônibus</p>
+          <h1>Av. Carlos de Lima Cavalcanti</h1>
+          <p>Olinda · Pernambuco</p>
+        </div>
+      </header>
+      <nav class="tabs" id="tabs" aria-label="Seções do painel"></nav>
+      <main id="screen"></main>
+      <div
+        class="controls"
+        id="keys"
+        role="group"
+        aria-label="Simular os cinco botões do Arduino"
+      ></div>
+      <footer class="foot">
+        <span id="connection" role="status">Controle por tela ou teclado</span>
+        <div class="operator">
+          <button id="scenario" class="tool"></button
+          ><button id="usb" class="tool">Conectar Arduino</button>
+        </div>
+      </footer>
+      <div class="sr" id="live" aria-live="polite" aria-atomic="true"></div>
+    </div>
+    <script>
+      // Dados didáticos. Os intervalos se repetem para a maquete funcionar em qualquer horário.
+      const PARADA = "Av. Carlos de Lima Cavalcanti";
+      const linhas = [
+        {
+          id: "201",
+          destino: "Rio Doce",
+          gps: true,
+          inicio: 3,
+          desvio: 2,
+          intervalo: 18,
+          paradas: [
+            "Bairro Novo",
+            PARADA,
+            "Casa Caiada",
+            "Jardim Atlântico",
+            "Rio Doce",
+          ],
+        },
+        {
+          id: "312",
+          destino: "Bairro Novo",
+          gps: false,
+          inicio: 7,
+          desvio: 0,
+          intervalo: 20,
+          paradas: ["Rio Doce", PARADA, "Praça Duque de Caxias", "Bairro Novo"],
+        },
+        {
+          id: "440",
+          destino: "Terminal PE-15",
+          gps: true,
+          inicio: 12,
+          desvio: 1,
+          intervalo: 25,
+          paradas: [
+            "Casa Caiada",
+            PARADA,
+            "Jardim Atlântico",
+            "Ouro Preto",
+            "Terminal PE-15",
+          ],
+        },
+        {
+          id: "508",
+          destino: "Carmo",
+          gps: false,
+          inicio: 16,
+          desvio: 0,
+          intervalo: 24,
+          paradas: [
+            "Jardim Atlântico",
+            PARADA,
+            "Bairro Novo",
+            "Praça do Carmo",
+            "Carmo",
+          ],
+        },
+      ];
+      const avisos = [
+        {
+          org: "CTTU",
+          titulo: "Desvio de itinerário",
+          texto:
+            "Neste cenário, uma interdição altera o acesso ao terminal. Consulte o sentido da viagem antes do embarque.",
+        },
+        {
+          org: "Defesa Civil",
+          titulo: "Alagamento na via",
+          texto:
+            "Neste cenário, há acúmulo de água perto da parada. Evite atravessar trechos alagados e procure um local seguro.",
+        },
+      ];
+      const abas = [
+        ["Chegadas", '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="14" rx="3"/><path d="M4 11h16M8 21v-4M16 21v-4"/></svg>'],
+        ["Pesquisar", '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>'],
+        ["Avisos", '<svg viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0112 0v5l2 2H4z"/><path d="M10 21h4"/></svg>'],
+        ["Acessibilidade", '<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M5 9h14M12 9v6m0 0l-3 6m3-6l3 6"/></svg>'],
+      ];
+      // Os mesmos 5 comandos que o Arduino envia pela serial (pinos 2, 4, 8, 7 e 12).
+      const teclas = [
+        ["ONIBUS", "Ônibus", "Ônibus"],
+        ["AVISOS", "Avisos", "Avisos"],
+        ["MANUTENCAO", "Manutenção", "Manutenção"],
+        ["ALERTA", "⚠ Emergência", "Emergência"],
+        ["CONFIRMAR", "Confirmar", "Confirmar"],
+      ];
+      const minuto = 60000,
+        marco = Math.floor(Date.now() / minuto) * minuto;
+      const $ = (id) => document.getElementById(id);
+      const fmtHora = new Intl.DateTimeFormat("pt-BR", {
+        timeZone: "America/Recife",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+      const fmtData = new Intl.DateTimeFormat("pt-BR", {
+        timeZone: "America/Recife",
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+      });
+      let aba = 0,
+        pagina = { tipo: "raiz", item: 0 },
+        pilha = [],
+        acoes = [],
+        semGPS = false;
+      let voz = true,
+        grande = false,
+        contraste = false,
+        ultimaAtualizacao = "";
+      const temVoz =
+        "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+
+      function previsao(l, horario = Date.now()) {
+        const gps = l.gps && !semGPS;
+        const decorrido = Math.floor((horario - marco) / minuto);
+        const inicial = l.inicio + (gps ? 0 : l.desvio);
+        const restante =
+          (((inicial - decorrido) % l.intervalo) + l.intervalo) % l.intervalo;
+        return {
+          gps,
+          restante,
+          quando: marco + (decorrido + restante) * minuto,
+          fonte: gps ? "Tempo real (GPS ativo)" : "Estimativa de tabela",
+        };
+      }
+      function espera(p) {
+        return p.restante === 0 ? "Chegando agora" : p.restante + " min";
+      }
+      function etiqueta(p) {
+        return (
+          '<span class="tag ' +
+          (p.gps ? "gps" : "") +
+          '"><i aria-hidden="true" class="' +
+          (p.gps ? "signal" : "dial") +
+          '"></i>' +
+          p.fonte +
+          "</span>"
+        );
+      }
+      function narrar(texto, solicitado = false) {
+        $("live").textContent = texto;
+        if ((!voz && !solicitado) || !temVoz) return;
+        speechSynthesis.cancel();
+        const fala = new SpeechSynthesisUtterance(
+          texto.replace(/\bmin\b/g, "minutos").replace(/\bAv\./g, "Avenida"),
+        );
+        fala.lang = "pt-BR";
+        fala.rate = 0.97;
+        speechSynthesis.speak(fala);
+      }
+      function selecaoFalada() {
+        return acoes[pagina.item]?.fala || "";
+      }
+      function anunciarPagina() {
+        narrar(
+          document.querySelector("main h2").textContent +
+            ". " +
+            (pagina.resumo || "") +
+            " " +
+            selecaoFalada(),
+        );
+      }
+      function abrir(tipo, dados = {}) {
+        pilha.push(pagina);
+        pagina = { tipo, item: 0, ...dados };
+        mostrar(true);
+      }
+      function voltar() {
+        if (pilha.length) {
+          pagina = pilha.pop();
+          mostrar(true);
+        }
+      }
+      function mudarAba(i) {
+        aba = (i + abas.length) % abas.length;
+        pilha = [];
+        pagina = { tipo: "raiz", item: 0 };
+        mostrar(true);
+      }
+      function botao(
+        conteudo,
+        fala,
+        executar,
+        chave,
+        classe = "",
+        atributos = "",
+      ) {
+        const i = acoes.push({ fala, executar, chave }) - 1;
+        return (
+          '<button type="button" class="row ' +
+          classe +
+          '" data-item="' +
+          i +
+          '" ' +
+          atributos +
+          ">" +
+          conteudo +
+          "</button>"
+        );
+      }
+      function opcao(titulo, descricao, executar, chave = titulo, estado = "") {
+        return botao(
+          '<span class="grow"><span class="name">' +
+            titulo +
+            "</span>" +
+            (descricao ? '<span class="desc">' + descricao + "</span>" : "") +
+            '</span><span aria-hidden="true" class="switch">' +
+            (estado || "›") +
+            "</span>",
+          [titulo, descricao, estado].filter(Boolean).join(". "),
+          executar,
+          chave,
+          "",
+          estado === "Ligado" || estado === "Desligado"
+            ? 'aria-pressed="' + (estado === "Ligado") + '"'
+            : "",
+        );
+      }
+      function botaoVoltar() {
+        return opcao("Voltar", "", voltar, "voltar");
+      }
+      function painel(titulo, corpo, contador = "", classe = "") {
+        return (
+          '<section class="panel ' +
+          classe +
+          '"><div class="panelhead"><h2>' +
+          titulo +
+          "</h2>" +
+          (contador ? '<span class="count">' + contador + "</span>" : "") +
+          "</div>" +
+          corpo +
+          "</section>"
+        );
+      }
+      function lista(corpo) {
+        return '<div class="rows">' + corpo + "</div>";
+      }
+      function itemLinha(l, agora) {
+        const p = previsao(l, agora);
+        return botao(
+          '<span class="number">' +
+            l.id +
+            '</span><span class="grow"><span class="name">' +
+            l.destino +
+            "</span>" +
+            etiqueta(p) +
+            '</span><span class="eta">' +
+            (p.restante ? p.restante + " <small>min</small>" : "Agora") +
+            "</span>",
+          "Linha " +
+            l.id +
+            ", " +
+            l.destino +
+            ". " +
+            espera(p) +
+            ". " +
+            p.fonte +
+            ". Confirmar abre o percurso.",
+          () => abrir("linha", { linha: l }),
+          l.id,
+        );
+      }
+      function itinerario(l, completo) {
+        const atual = l.paradas.indexOf(PARADA);
+        return (
+          '<ol class="route">' +
+          l.paradas
+            .map((s, i) => {
+              if (!completo && i < atual) return "";
+              const legenda =
+                i === atual
+                  ? "Você está aqui"
+                  : i === l.paradas.length - 1
+                    ? "Fim da linha"
+                    : i === 0
+                      ? "Início da linha"
+                      : "";
+              return (
+                '<li class="' +
+                (i === atual ? "current" : i < atual ? "past" : "") +
+                '"><span>' +
+                s +
+                (legenda ? "<em>" + legenda + "</em>" : "") +
+                "</span></li>"
+              );
+            })
+            .join("") +
+          "</ol>"
+        );
+      }
+      function resumoLinha(l) {
+        return (
+          '<aside class="panel side preview"><p class="kicker">Percurso selecionado</p><div class="featured"><span class="number">' +
+          l.id +
+          "</span><h3>" +
+          l.destino +
+          "</h3></div>" +
+          itinerario(l, false) +
+          '<p class="hint sep">Confirme a linha para ver o trajeto completo e os horários.</p></aside>'
+        );
+      }
+      function chegadas(agora) {
+        const ordenadas = [...linhas].sort(
+          (a, b) => previsao(a, agora).restante - previsao(b, agora).restante,
+        );
+        return (
+          '<div class="grid">' +
+          painel(
+            "Próximas chegadas",
+            lista(ordenadas.map((l) => itemLinha(l, agora)).join("")),
+            linhas.length + " linhas",
+          ) +
+          resumoLinha(ordenadas[pagina.item] || ordenadas[0]) +
+          "</div>"
+        );
+      }
+      function detalhe(agora) {
+        const l = pagina.linha,
+          p = previsao(l, agora);
+        const horarios = [0, 1, 2].map((n) =>
+          fmtHora.format(p.quando + n * l.intervalo * minuto),
+        );
+        const frase =
+          "Linha " +
+          l.id +
+          ", sentido " +
+          l.destino +
+          ". " +
+          espera(p) +
+          ". " +
+          p.fonte +
+          ". Horários previstos nesta parada: " +
+          horarios.join(", ") +
+          ". Percurso: " +
+          l.paradas
+            .map((s) => (s === PARADA ? s + ", você está aqui" : s))
+            .join(", ") +
+          ".";
+        pagina.resumo = frase;
+        return (
+          '<div class="grid">' +
+          painel(
+            "Linha " + l.id + " · " + l.destino,
+            '<p class="subhead">Percurso completo no sentido da viagem</p>' +
+              itinerario(l, true) +
+              lista(
+                (temVoz
+                  ? opcao("Ouvir percurso e horários", "", () =>
+                      narrar(frase, true),
+                    )
+                  : "") + botaoVoltar(),
+              ),
+          ) +
+          '<aside class="panel side"><p class="kicker">Nesta parada</p><h3>' +
+          espera(p) +
+          "</h3>" +
+          etiqueta(p) +
+          '<h3 class="sep">Próximos horários</h3><ul class="times">' +
+          horarios.map((h) => "<li>" + h + "</li>").join("") +
+          '</ul><p class="desc">Previsões simuladas no horário de Olinda.</p></aside></div>'
+        );
+      }
+      function pesquisa(agora) {
+        if (pagina.tipo === "raiz")
+          return painel(
+            "Pesquisar",
+            lista(
+              opcao(
+                "Por número da linha",
+                "Consultar os números que atendem a parada.",
+                () => abrir("numeros"),
+              ) +
+                opcao("Por destino", "Escolher um ponto do percurso.", () =>
+                  abrir("destinos"),
+                ),
+            ),
+          );
+        if (pagina.tipo === "numeros")
+          return painel(
+            "Escolha a linha",
+            lista(
+              [...linhas]
+                .sort((a, b) => Number(a.id) - Number(b.id))
+                .map((l) => itemLinha(l, agora))
+                .join("") + botaoVoltar(),
+            ),
+          );
+        const seguintes = (l) => l.paradas.slice(l.paradas.indexOf(PARADA) + 1);
+        if (pagina.tipo === "destinos") {
+          const destinos = [...new Set(linhas.flatMap(seguintes))].sort(
+            (a, b) => a.localeCompare(b, "pt-BR"),
+          );
+          return painel(
+            "Escolha o destino",
+            lista(
+              destinos
+                .map((d) =>
+                  opcao(d, "", () => abrir("resultados", { destino: d })),
+                )
+                .join("") + botaoVoltar(),
+            ),
+          );
+        }
+        const resultado = linhas.filter((l) =>
+          seguintes(l).includes(pagina.destino),
+        );
+        return painel(
+          "Como chegar a " + pagina.destino,
+          '<p class="subhead">Embarque nesta parada e siga sem baldeação.</p>' +
+            lista(
+              resultado.map((l) => itemLinha(l, agora)).join("") +
+                botaoVoltar(),
+            ),
+        );
+      }
+      function registrar(tipo) {
+        const registro = {
+          tipo,
+          quando: new Date().toISOString(),
+          parada: PARADA,
+        };
+        let persistente = false;
+        try {
+          const registros = JSON.parse(
+            localStorage.getItem("parada_olinda_demo") || "[]",
+          );
+          localStorage.setItem(
+            "parada_olinda_demo",
+            JSON.stringify([...registros.slice(-49), registro]),
+          );
+          persistente = true;
+        } catch {
+          /* Em modo privado, o comprovante continua disponível na tela. */
+        }
+        pagina = { tipo: "recibo", item: 0, registro, persistente };
+        mostrar(true);
+      }
+      function recibo() {
+        const emergencia = pagina.registro.tipo === "emergencia";
+        pagina.resumo =
+          "Simulação às " +
+          fmtHora.format(new Date(pagina.registro.quando)) +
+          ". " +
+          (pagina.persistente
+            ? "Registro salvo neste navegador."
+            : "Registro disponível apenas nesta tela.") +
+          " Nenhuma mensagem foi enviada.";
+        return painel(
+          emergencia ? "Alerta simulado" : "Pedido de manutenção simulado",
+          "<p>" +
+            pagina.resumo +
+            "</p>" +
+            lista(opcao("Concluir", "Retornar à tela anterior.", voltar)),
+        );
+      }
+      function emergencia() {
+        pagina.resumo =
+          "Demonstração local. Para simular um alerta, escolha Registrar alerta e confirme. Em emergência real, ligue 190 para a Polícia Militar, 192 para o SAMU ou 193 para os Bombeiros.";
+        return painel(
+          "Alerta de emergência",
+          '<p class="kicker warning">Demonstração local</p><p>Registrar o alerta neste totem? O protótipo não aciona serviços de emergência.</p><div class="helpnums"><span><b>190</b>Polícia Militar</span><span><b>192</b>SAMU</span><span><b>193</b>Bombeiros</span></div>' +
+            lista(
+              opcao("Cancelar", "Voltar à consulta.", voltar) +
+                opcao(
+                  "Registrar alerta",
+                  "Confirmar a simulação neste totem.",
+                  () => registrar("emergencia"),
+                ),
+            ),
+          "",
+          "warn",
+        );
+      }
+      function utilidade() {
+        if (pagina.tipo === "aviso") {
+          const a = pagina.aviso;
+          pagina.resumo = "Comunicado simulado. " + a.org + ". " + a.texto;
+          return painel(
+            a.titulo,
+            '<p class="kicker">' +
+              a.org +
+              " · Simulação</p><p>" +
+              a.texto +
+              "</p>" +
+              lista(botaoVoltar()),
+          );
+        }
+        if (pagina.tipo === "manutencao")
+          return painel(
+            "Solicitar manutenção",
+            "<p>Deseja registrar um pedido de manutenção de demonstração neste navegador?</p>" +
+              lista(
+                opcao("Cancelar", "", voltar) +
+                  opcao("Registrar pedido", "", () => registrar("manutencao")),
+              ),
+          );
+        return painel(
+          "Avisos da parada",
+          '<p class="subhead">Exemplos fictícios de comunicados de utilidade pública.</p>' +
+            lista(
+              avisos
+                .map((a) =>
+                  opcao(a.titulo, a.org + " · Simulado", () =>
+                    abrir("aviso", { aviso: a }),
+                  ),
+                )
+                .join("") +
+                opcao(
+                  "Solicitar manutenção",
+                  "Registrar um problema no protótipo.",
+                  () => abrir("manutencao"),
+                ),
+            ),
+        );
+      }
+      function acesso() {
+        const op = (t, d, on, fn) =>
+          opcao(
+            t,
+            d,
+            () => {
+              fn();
+              mostrar(false);
+              narrar(selecaoFalada());
+            },
+            t,
+            on ? "Ligado" : "Desligado",
+          );
+        const audio = temVoz
+          ? op("Leitura em voz alta", "Ler a seleção ao navegar.", voz, () => {
+              voz = !voz;
+              if (!voz) speechSynthesis.cancel();
+            })
+          : opcao(
+              "Áudio indisponível",
+              "A síntese de voz depende do navegador.",
+              () => narrar("Áudio indisponível."),
+            );
+        return painel(
+          "Acessibilidade",
+          lista(
+            audio +
+              op(
+                "Letras ampliadas",
+                "Aumentar o texto de todo o painel.",
+                grande,
+                () => {
+                  grande = !grande;
+                  document.documentElement.classList.toggle("grande", grande);
+                },
+              ) +
+              op(
+                "Alto contraste",
+                "Usar fundo preto e contornos claros.",
+                contraste,
+                () => {
+                  contraste = !contraste;
+                  document.body.classList.toggle("contraste", contraste);
+                },
+              ) +
+              opcao(
+                "Ouvir próximas chegadas",
+                "Ler linhas, tempos e fontes das previsões.",
+                () => {
+                  if (!temVoz) {
+                    $("audioinfo").textContent =
+                      "Áudio indisponível neste navegador.";
+                    return;
+                  }
+                  const agora = Date.now();
+                  narrar(
+                    [...linhas]
+                      .sort(
+                        (a, b) =>
+                          previsao(a, agora).restante -
+                          previsao(b, agora).restante,
+                      )
+                      .map(
+                        (l) =>
+                          "Linha " +
+                          l.id +
+                          ", " +
+                          l.destino +
+                          ", " +
+                          espera(previsao(l, agora)) +
+                          ", " +
+                          previsao(l, agora).fonte,
+                      )
+                      .join(". "),
+                    true,
+                  );
+                },
+              ),
+          ) + '<p class="desc" id="audioinfo"></p>',
+        );
+      }
+      function conteudo(agora) {
+        switch (pagina.tipo) {
+          case "recibo":
+            return recibo();
+          case "emergencia":
+            return emergencia();
+          case "linha":
+            return detalhe(agora);
+        }
+        if (aba === 0) return chegadas(agora);
+        if (aba === 1) return pesquisa(agora);
+        if (aba === 2) return utilidade();
+        return acesso();
+      }
+      function marcar() {
+        const botoes = $("screen").querySelectorAll("[data-item]");
+        botoes.forEach((b, i) => b.classList.toggle("sel", i === pagina.item));
+        return botoes[pagina.item];
+      }
+      function mostrar(anunciar = false, agora = Date.now()) {
+        const tinhaFoco = $("screen").contains(document.activeElement);
+        acoes = [];
+        pagina.resumo = "";
+        $("screen").innerHTML = conteudo(agora);
+        const selecionado = marcar();
+        if (tinhaFoco) selecionado?.focus({ preventScroll: true });
+        document.querySelectorAll("[data-aba]").forEach((b, i) => {
+          if (i === aba) b.setAttribute("aria-current", "page");
+          else b.removeAttribute("aria-current");
+        });
+        $("scenario").textContent = semGPS
+          ? "Restaurar GPS simulado"
+          : "Simular perda de GPS";
+        $("scenario").setAttribute("aria-pressed", String(semGPS));
+        $("keyhint").textContent = pilha.length
+          ? "Ônibus / Avisos: selecionar · Confirmar: abrir"
+          : "Ônibus / Avisos: trocar seção e selecionar · Confirmar: abrir";
+        if (anunciar) {
+          anunciarPagina();
+          $("screen").querySelector("h2").scrollIntoView({ block: "nearest" });
+        }
+      }
+      function mover(delta) {
+        pagina.item = (pagina.item + delta + acoes.length) % acoes.length;
+        if (aba === 0 && pagina.tipo === "raiz") mostrar();
+        const b = marcar();
+        b?.focus({ preventScroll: true });
+        b?.scrollIntoView({ block: "nearest" });
+        narrar(selecaoFalada());
+      }
+      function comando(cmd) {
+        // ONIBUS / AVISOS: levam à seção; se já estiver nela (ou dentro de uma
+        // tela aberta), percorrem as opções, pois o Arduino não tem setas.
+        if (cmd === "ONIBUS" || cmd === "AVISOS") {
+          const alvo = cmd === "ONIBUS" ? 0 : 2;
+          if (!pilha.length && aba !== alvo) mudarAba(alvo);
+          else mover(1);
+          return;
+        }
+        if (cmd === "MANUTENCAO") {
+          const jaEm =
+            pagina.tipo === "manutencao" ||
+            (pagina.tipo === "recibo" && pagina.registro.tipo === "manutencao");
+          if (jaEm) {
+            anunciarPagina();
+            return;
+          }
+          aba = 2;
+          pilha = [];
+          pagina = { tipo: "raiz", item: 0 };
+          abrir("manutencao");
+          return;
+        }
+        if (cmd === "ALERTA") {
+          if (
+            pagina.tipo === "emergencia" ||
+            (pagina.tipo === "recibo" && pagina.registro.tipo === "emergencia")
+          ) {
+            anunciarPagina();
+            return;
+          }
+          abrir("emergencia");
+          return;
+        }
+        if (cmd === "CIMA" || cmd === "BAIXO") {
+          mover(cmd === "CIMA" ? -1 : 1);
+          return;
+        }
+        if (cmd === "CONFIRMAR") {
+          acoes[pagina.item]?.executar();
+          return;
+        }
+        if (!["ESQUERDA", "DIREITA"].includes(cmd)) return;
+        if (pilha.length) {
+          if (cmd === "ESQUERDA") voltar();
+          else
+            narrar(
+              "Use cima e baixo para selecionar. Confirme para abrir. Esquerda volta.",
+            );
+        } else mudarAba(aba + (cmd === "ESQUERDA" ? -1 : 1));
+      }
+      $("tabs").innerHTML = abas
+        .map(
+          ([t, icone], i) =>
+            '<button data-aba="' +
+            i +
+            '"><span class="ico" aria-hidden="true">' +
+            icone +
+            "</span>" +
+            t +
+            "</button>",
+        )
+        .join("");
+      $("tabs").onclick = (e) => {
+        const b = e.target.closest("[data-aba]");
+        if (b) mudarAba(Number(b.dataset.aba));
+      };
+      $("keys").innerHTML =
+        teclas
+          .map(
+            ([c, t, n]) =>
+              '<button class="control ' +
+              (c === "ALERTA" ? "sos" : c === "CONFIRMAR" ? "ok" : "") +
+              '" aria-label="' +
+              n +
+              '" title="' +
+              n +
+              '" data-cmd="' +
+              c +
+              '">' +
+              t +
+              "</button>",
+          )
+          .join("") + '<span class="keyhint" id="keyhint"></span>';
+      $("keys").onclick = (e) => {
+        const b = e.target.closest("[data-cmd]");
+        if (b) comando(b.dataset.cmd);
+      };
+      $("screen").onclick = (e) => {
+        const b = e.target.closest("[data-item]");
+        if (b) {
+          pagina.item = Number(b.dataset.item);
+          acoes[pagina.item].executar();
+        }
+      };
+      $("screen").addEventListener("focusin", (e) => {
+        const b = e.target.closest("[data-item]");
+        if (!b) return;
+        pagina.item = Number(b.dataset.item);
+        marcar();
+        if (aba === 0 && pagina.tipo === "raiz") {
+          const l = linhas.find((l) => l.id === acoes[pagina.item]?.chave);
+          if (l) document.querySelector(".preview").outerHTML = resumoLinha(l);
+        }
+      });
+      const mapaTeclas = {
+        ArrowUp: "CIMA",
+        ArrowDown: "BAIXO",
+        ArrowLeft: "ESQUERDA",
+        ArrowRight: "DIREITA",
+        Enter: "CONFIRMAR",
+        F2: "ALERTA",
+        1: "ONIBUS",
+        2: "AVISOS",
+        3: "MANUTENCAO",
+      };
+      let tabNativo = false;
+      document.addEventListener("keydown", (e) => {
+        if (e.altKey || e.metaKey || e.ctrlKey) return;
+        if (e.key === "Tab") {
+          tabNativo = true;
+          return;
+        }
+        if (e.key === "Escape") {
+          e.preventDefault();
+          voltar();
+          return;
+        }
+        const c = mapaTeclas[e.key];
+        if (!c) return;
+        if (
+          e.key === "Enter" &&
+          tabNativo &&
+          document.activeElement.matches("button")
+        )
+          return;
+        e.preventDefault();
+        if (!e.repeat) {
+          tabNativo = false;
+          comando(c);
+        }
+      });
+      $("scenario").onclick = () => {
+        const chave = acoes[pagina.item]?.chave;
+        semGPS = !semGPS;
+        atualizarPrevisoes(chave);
+        narrar(
+          semGPS
+            ? "Sinal simulado perdido. Previsões pela tabela."
+            : "Sinal simulado restaurado.",
+        );
+      };
+      function atualizarPrevisoes(chave, agora = Date.now()) {
+        if (aba === 0 && pagina.tipo === "raiz") {
+          const ordem = [...linhas].sort(
+            (a, b) => previsao(a, agora).restante - previsao(b, agora).restante,
+          );
+          pagina.item = Math.max(
+            0,
+            ordem.findIndex((l) => l.id === chave),
+          );
+        }
+        mostrar(false, agora);
+      }
+      function tick() {
+        const agora = new Date(),
+          hora = fmtHora.format(agora);
+        $("clock").textContent = hora;
+        $("date").textContent = fmtData.format(agora);
+        if (
+          ultimaAtualizacao !== hora &&
+          ultimaAtualizacao &&
+          (pagina.tipo === "linha" ||
+            pagina.tipo === "numeros" ||
+            pagina.tipo === "resultados" ||
+            (aba === 0 && pagina.tipo === "raiz"))
+        )
+          atualizarPrevisoes(acoes[pagina.item]?.chave, agora.getTime());
+        ultimaAtualizacao = hora;
+      }
+      let porta = null,
+        leitor = null,
+        ocupada = false;
+      function estadoUSB(texto, rotulo, travado = false) {
+        $("connection").textContent = texto;
+        $("usb").textContent = rotulo;
+        $("usb").disabled = travado;
+      }
+      async function conectar() {
+        if (ocupada) return;
+        if (leitor) {
+          estadoUSB("Encerrando conexão…", "Desconectando…", true);
+          try {
+            await leitor.cancel();
+          } catch {
+            /* A retirada do cabo também encerra a leitura. */
+          }
+          return;
+        }
+        if (!navigator.serial || !window.isSecureContext) {
+          estadoUSB(
+            "Use Chrome ou Edge no computador, com localhost ou HTTPS.",
+            "Conectar Arduino",
+          );
+          return;
+        }
+        ocupada = true;
+        let aberta = false,
+          estadoFinal = "Arduino desconectado. Controles da tela disponíveis.";
+        estadoUSB("Escolha a porta USB do Arduino.", "Conectando…", true);
+        try {
+          porta = await navigator.serial.requestPort();
+          await porta.open({ baudRate: 9600 });
+          aberta = true;
+          leitor = porta.readable.getReader();
+          ocupada = false;
+          estadoUSB("Arduino conectado por USB", "Desconectar Arduino");
+          const decoder = new TextDecoder();
+          let parcial = "";
+          while (true) {
+            const { value, done } = await leitor.read();
+            if (done) break;
+            const partes = (
+              parcial + decoder.decode(value, { stream: true })
+            ).split("\n");
+            parcial = partes.pop();
+            if (parcial.length > 64) parcial = "?";
+            for (const parte of partes)
+              comando(
+                parte
+                  .trim()
+                  .toUpperCase()
+                  .normalize("NFD")
+                  .replace(/[\u0300-\u036f]/g, ""),
+              );
+          }
+        } catch (e) {
+          estadoFinal =
+            e.name === "NotFoundError"
+              ? "Seleção de porta cancelada."
+              : aberta
+                ? "Conexão USB interrompida. Reconecte o cabo."
+                : "Falha ao abrir a porta. Feche o Monitor Serial e tente de novo.";
+        } finally {
+          ocupada = true;
+          if (leitor) {
+            leitor.releaseLock();
+            leitor = null;
+          }
+          if (aberta)
+            try {
+              await porta.close();
+            } catch {
+              /* Cabo removido. */
+            }
+          porta = null;
+          ocupada = false;
+          estadoUSB(estadoFinal, "Conectar Arduino");
+        }
+      }
+      $("usb").onclick = conectar;
+      mostrar();
+      tick();
+      setInterval(tick, 1000);
+    </script>
+  </body>
+</html>
