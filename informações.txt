@@ -1,4 +1,4 @@
 1. 1 botão input, pois vai receber informação ao pressionar
 2. TV alimentado via computador 
-3. 1 botão para ligar e desligar poderia ser um interruptor 
-4. 4 botões, 2 para mover para diagonal + 2 para mover para a vertical. Usados para controlar o menu do totem. 
+3. 1 botão para ligar e desligar 
+4. 6 botões, 2 para mover para diagonal + 2 para mover para a vertical. Usados para controlar a interface do totem, Botão de emergência e botão de confirmação.
