@@ -1,0 +1,39 @@
+#include "BluetoothSerial.h"
+
+BluetoothSerial SerialBT;
+String linha = "";
+
+void btEvento(esp_spp_cb_event_t evento, esp_spp_cb_param_t *param) {
+  if (evento == ESP_SPP_SRV_OPEN_EVT) Serial.println("Celular conectado");
+  if (evento == ESP_SPP_CLOSE_EVT)    Serial.println("Celular desconectado");
+}
+
+void setup() {
+  Serial.begin(115200);
+  SerialBT.register_callback(btEvento);
+  SerialBT.begin("ESP32-Mateus");
+  Serial.println("Pronto. Aguardando celular...");
+}
+
+void loop() {
+  while (Serial.available()) {
+    char c = Serial.read();
+    if (c == '\r') continue;
+    if (c == '\n') {
+      linha.trim();
+      if (linha.startsWith("EMERGENCIA")) {
+        String hora = linha.substring(linha.indexOf('|') + 1);
+        if (SerialBT.hasClient()) {
+          SerialBT.println("BOTAO DE EMERGENCIA ACIONADO!");
+          SerialBT.println("Horario: " + hora);
+          Serial.println("Aviso enviado ao celular");
+        } else {
+          Serial.println("ERRO: nenhum celular conectado ao Bluetooth");
+        }
+      }
+      linha = "";
+    } else if (linha.length() < 100) {
+      linha += c;
+    }
+  }
+}
