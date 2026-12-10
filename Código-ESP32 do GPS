@@ -1,1 +1,170 @@
+// =====================================================================
+//  Totem MOVE · ESP32 DevKit
+//  - Lê o GPS NEO-6M e manda a posição para o site pela USB (1x/segundo)
+//  - Recebe do site "EMERGENCIA|14:32" ou "MANUTENCAO|14:32" e avisa o
+//    celular pelo Bluetooth, com o link do local no Google Maps
+//  - (Opcional) Repassa para o site os comandos do Arduino dos botões
+//  LIGAÇÕES
+//  NEO-6M   VCC -> 3V3 (ou VIN/5V)   GND -> GND
+//           TX  -> GPIO16            RX  -> GPIO17   (TX com RX, cruzado)
+//  Arduino  TX (pino 1) -> resistor 1k -> GPIO4 -> resistor 2k -> GND
+//           GND do Arduino -> GND do ESP32
+//           (o divisor baixa os 5 V do Arduino para ~3,3 V; sem ele
+//            o pino do ESP32 pode queimar)
+// =====================================================================
 
+#include <TinyGPSPlus.h>
+#include "BluetoothSerial.h"
+
+const int GPS_RX = 16, GPS_TX = 17;  // UART2 do ESP32 <-> NEO-6M
+const int ARD_RX = 4,  ARD_TX = 18;  // UART1 <- Arduino (GPIO18 fica solto)
+
+const char* PARADA = "Av. Carlos de Lima Cavalcanti";
+
+TinyGPSPlus gps;
+BluetoothSerial SerialBT;
+HardwareSerial SerialGPS(2);
+HardwareSerial SerialArduino(1);
+
+String bufPC, bufArd, bufBT;
+unsigned long ultimoGPS = 0, ultimoAuto = 0;
+bool autoCelular = false;
+volatile bool celularChegou = false, celularSaiu = false;
+
+// O callback só levanta uma "bandeira"; o trabalho é feito no loop()
+void btEvento(esp_spp_cb_event_t evento, esp_spp_cb_param_t *param) {
+  if (evento == ESP_SPP_SRV_OPEN_EVT) celularChegou = true;
+  if (evento == ESP_SPP_CLOSE_EVT)    celularSaiu = true;
+}
+
+bool temFix() {
+  return gps.location.isValid() && gps.location.age() < 3000;
+}
+
+// FIX = posição válida | BUSCANDO = módulo responde, sem satélites
+// SEMDADOS = nada chega do módulo (fio trocado ou sem energia)
+String estadoGPS() {
+  if (millis() > 5000 && gps.charsProcessed() < 10) return "SEMDADOS";
+  return temFix() ? "FIX" : "BUSCANDO";
+}
+
+String resumoGPS() {
+  String e = estadoGPS();
+  if (e == "SEMDADOS") return "GPS sem dados (confira TX/RX do modulo)";
+  if (e == "BUSCANDO")
+    return "GPS buscando satelites (" + String(gps.satellites.value()) + " visiveis)";
+  return "Local: https://maps.google.com/?q=" +
+         String(gps.location.lat(), 6) + "," + String(gps.location.lng(), 6) +
+         "\nSatelites: " + String(gps.satellites.value());
+}
+
+// Junta caracteres até o "\n" sem travar o loop
+bool lerLinha(Stream &s, String &buf, String &saida) {
+  while (s.available()) {
+    char c = s.read();
+    if (c == '\r') continue;
+    if (c == '\n') {
+      saida = buf;
+      buf = "";
+      saida.trim();
+      if (saida.length()) return true;
+    } else if (buf.length() < 100) {
+      buf += c;
+    }
+  }
+  return false;
+}
+
+void avisarCelular(const String &tipo, const String &hora) {
+  if (!SerialBT.hasClient()) {
+    Serial.println("ENVIO|ERRO|Nenhum celular conectado ao Bluetooth.");
+    return;
+  }
+  SerialBT.println(tipo == "EMERGENCIA" ? "*** BOTAO DE EMERGENCIA ACIONADO ***"
+                                        : "Pedido de manutencao registrado");
+  SerialBT.println(String("Parada: ") + PARADA);
+  SerialBT.println("Horario: " + hora);
+  SerialBT.println(resumoGPS());
+  Serial.println("ENVIO|OK|Aviso enviado ao celular pelo Bluetooth.");
+}
+
+void setup() {
+  Serial.begin(115200);                       // USB com o site
+  SerialGPS.setRxBufferSize(1024);
+  SerialGPS.begin(9600, SERIAL_8N1, GPS_RX, GPS_TX);       // NEO-6M usa 9600
+  SerialArduino.begin(9600, SERIAL_8N1, ARD_RX, ARD_TX);   // Arduino dos botões
+  SerialBT.register_callback(btEvento);
+  SerialBT.begin("ESP32-Mateus");
+  Serial.println("INFO|Pronto. Aguardando celular no Bluetooth.");
+}
+
+void loop() {
+  String msg;
+
+  // 1) Alimenta o TinyGPS com as frases NMEA que chegam do módulo
+  while (SerialGPS.available()) gps.encode(SerialGPS.read());
+
+  // 2) Site -> ESP32  (ex.: "EMERGENCIA|14:32")
+  if (lerLinha(Serial, bufPC, msg)) {
+    int barra = msg.indexOf('|');
+    String tipo = barra < 0 ? msg : msg.substring(0, barra);
+    String hora = barra < 0 ? "" : msg.substring(barra + 1);
+    if (tipo == "EMERGENCIA" || tipo == "MANUTENCAO") avisarCelular(tipo, hora);
+  }
+
+  // 3) Arduino dos botões -> site (repassa "CIMA", "CONFIRMAR"...)
+  if (lerLinha(SerialArduino, bufArd, msg)) Serial.println(msg);
+
+  // 4) Celular -> ESP32  (comandos digitados no app de terminal)
+  if (lerLinha(SerialBT, bufBT, msg)) {
+    msg.toUpperCase();
+    if (msg == "GPS") {
+      SerialBT.println(resumoGPS());
+    } else if (msg == "AUTO") {
+      autoCelular = !autoCelular;
+      ultimoAuto = 0;
+      SerialBT.println(autoCelular ? "Atualizacao automatica LIGADA (10 s)"
+                                   : "Atualizacao automatica DESLIGADA");
+    } else {
+      SerialBT.println("Comandos: GPS (posicao agora) | AUTO (liga/desliga a cada 10 s)");
+    }
+  }
+
+  // 5) Celular entrou ou saiu do Bluetooth
+  if (celularChegou) {
+    celularChegou = false;
+    Serial.println("INFO|Celular conectado ao Bluetooth.");
+    SerialBT.println("Totem MovBus conectado. Comandos: GPS | AUTO");
+    SerialBT.println(resumoGPS());
+  }
+  if (celularSaiu) {
+    celularSaiu = false;
+    autoCelular = false;
+    Serial.println("INFO|Celular desconectado do Bluetooth.");
+  }
+
+  // 6) A cada 1 s manda para o site:  GPS|estado|lat|lon|satelites|kmh
+  if (millis() - ultimoGPS >= 1000) {
+    ultimoGPS = millis();
+    Serial.print("GPS|");
+    Serial.print(estadoGPS());
+    Serial.print('|');
+    if (temFix()) {
+      Serial.print(gps.location.lat(), 6);
+      Serial.print('|');
+      Serial.print(gps.location.lng(), 6);
+    } else {
+      Serial.print('|');
+    }
+    Serial.print('|');
+    Serial.print(gps.satellites.value());
+    Serial.print('|');
+    Serial.println(gps.speed.isValid() ? gps.speed.kmph() : 0.0, 1);
+  }
+
+  // 7) Modo AUTO: o celular recebe a posição a cada 10 s
+  if (autoCelular && SerialBT.hasClient() && millis() - ultimoAuto >= 10000) {
+    ultimoAuto = millis();
+    SerialBT.println(resumoGPS());
+  }
+}
