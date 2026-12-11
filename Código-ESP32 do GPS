@@ -1,25 +1,56 @@
-// =====================================================================
-//  Totem MOVE · ESP32 DevKit
-//  - Lê o GPS NEO-6M e manda a posição para o site pela USB (1x/segundo)
-//  - Recebe do site "EMERGENCIA|14:32" ou "MANUTENCAO|14:32" e avisa o
-//    celular pelo Bluetooth, com o link do local no Google Maps
-//  - (Opcional) Repassa para o site os comandos do Arduino dos botões
-//  LIGAÇÕES
-//  NEO-6M   VCC -> 3V3 (ou VIN/5V)   GND -> GND
-//           TX  -> GPIO16            RX  -> GPIO17   (TX com RX, cruzado)
-//  Arduino  TX (pino 1) -> resistor 1k -> GPIO4 -> resistor 2k -> GND
-//           GND do Arduino -> GND do ESP32
-//           (o divisor baixa os 5 V do Arduino para ~3,3 V; sem ele
-//            o pino do ESP32 pode queimar)
-// =====================================================================
+// MovBus · ESP32 DevKit + NEO-6M
+// Publica a posicao GPS no ThingSpeak para o mapa do totem ler pela internet.
+// Mantem USB serial, botoes do Arduino e avisos Bluetooth existentes.
 
 #include <TinyGPSPlus.h>
+#include <WiFi.h>
+#include <WiFiClientSecure.h>
+#include <HTTPClient.h>
+#include <time.h>
 #include "BluetoothSerial.h"
 
-const int GPS_RX = 16, GPS_TX = 17;  // UART2 do ESP32 <-> NEO-6M
-const int ARD_RX = 4,  ARD_TX = 18;  // UART1 <- Arduino (GPIO18 fica solto)
+const int GPS_RX = 16, GPS_TX = 17;
+const int ARD_RX = 4, ARD_TX = 18;
 
-const char* PARADA = "Av. Carlos de Lima Cavalcanti";
+// Configure o hotspot do celular (2.4 GHz) e o canal ThingSpeak.
+const char *WIFI_SSID = "Cristiano";
+const char *WIFI_PASSWORD = "Ronaldo1234";
+const char *THINGSPEAK_WRITE_KEY = "DON9ZMCTW696NN9Y";
+const char *THINGSPEAK_UPDATE_URL = "https://api.thingspeak.com/update";
+const char *THINGSPEAK_UPDATE_URL_HTTP = "http://api.thingspeak.com/update";
+
+#define USAR_HTTPS 0
+
+const char *PARADA = "Av. Carlos de Lima Cavalcanti";
+const unsigned long INTERVALO_GPS_MS = 1000;
+const unsigned long INTERVALO_NUVEM_MS = 20000;
+const unsigned long INTERVALO_WIFI_MS = 15000;
+
+// DigiCert Global Root G2 PEM is inserted below.
+static const char DIGICERT_GLOBAL_ROOT_G2[] PROGMEM = R"PEM(
+-----BEGIN CERTIFICATE-----
+MIIDjjCCAnagAwIBAgIQAzrx5qcRqaC7KGSxHQn65TANBgkqhkiG9w0BAQsFADBh
+MQswCQYDVQQGEwJVUzEVMBMGA1UEChMMRGlnaUNlcnQgSW5jMRkwFwYDVQQLExB3
+d3cuZGlnaWNlcnQuY29tMSAwHgYDVQQDExdEaWdpQ2VydCBHbG9iYWwgUm9vdCBH
+MjAeFw0xMzA4MDExMjAwMDBaFw0zODAxMTUxMjAwMDBaMGExCzAJBgNVBAYTAlVT
+MRUwEwYDVQQKEwxEaWdpQ2VydCBJbmMxGTAXBgNVBAsTEHd3dy5kaWdpY2VydC5j
+b20xIDAeBgNVBAMTF0RpZ2lDZXJ0IEdsb2JhbCBSb290IEcyMIIBIjANBgkqhkiG
+9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuzfNNNx7a8myaJCtSnX/RrohCgiN9RlUyfuI
+2/Ou8jqJkTx65qsGGmvPrC3oXgkkRLpimn7Wo6h+4FR1IAWsULecYxpsMNzaHxmx
+1x7e/dfgy5SDN67sH0NO3Xss0r0upS/kqbitOtSZpLYl6ZtrAGCSYP9PIUkY92eQ
+q2EGnI/yuum06ZIya7XzV+hdG82MHauVBJVJ8zUtluNJbd134/tJS7SsVQepj5Wz
+tCO7TG1F8PapspUwtP1MVYwnSlcUfIKdzXOS0xZKBgyMUNGPHgm+F6HmIcr9g+UQ
+vIOlCsRnKPZzFBQ9RnbDhxSJITRNrw9FDKZJobq7nMWxM4MphQIDAQABo0IwQDAP
+BgNVHRMBAf8EBTADAQH/MA4GA1UdDwEB/wQEAwIBhjAdBgNVHQ4EFgQUTiJUIBiV
+5uNu5g/6+rkS7QYXjzkwDQYJKoZIhvcNAQELBQADggEBAGBnKJRvDkhj6zHd6mcY
+1Yl9PMWLSn/pvtsrF9+wX3N3KjITOYFnQoQj8kVnNeyIv/iPsGEMNKSuIEyExtv4
+NeF22d+mQrvHRAiGfzZ0JFrabA0UWTW98kndth/Jsw1HKj2ZL7tcu7XUIOGZX1NG
+Fdtom/DzMNU+MeKNhJ7jitralj41E6Vf8PlwUHBHQRFXGU7Aj64GxJUTFy8bJZ91
+8rGOmaFvE7FBcf6IKshPECBV1/MUReXgRPTqh5Uykw7+U0b6LJ3/iyK5S9kJRaTe
+pLiaWN0bfVKfjllDiIGknibVb63dDcY3fe0Dkhvld1927jyNxF1WW6LZZm6zNTfl
+MrY=
+-----END CERTIFICATE-----
+)PEM";
 
 TinyGPSPlus gps;
 BluetoothSerial SerialBT;
@@ -27,41 +58,46 @@ HardwareSerial SerialGPS(2);
 HardwareSerial SerialArduino(1);
 
 String bufPC, bufArd, bufBT;
-unsigned long ultimoGPS = 0, ultimoAuto = 0;
+unsigned long ultimoGPS = 0;
+unsigned long ultimaPublicacao = 0;
+unsigned long ultimaTentativaWiFi = 0;
+unsigned long ultimoAuto = 0;
 bool autoCelular = false;
-volatile bool celularChegou = false, celularSaiu = false;
+bool wiFiIniciado = false;
+bool ntpSolicitado = false;
+bool horaSincronizada = false;
+bool wiFiConectadoReportado = false;
+volatile bool celularChegou = false;
+volatile bool celularSaiu = false;
 
-// O callback só levanta uma "bandeira"; o trabalho é feito no loop()
 void btEvento(esp_spp_cb_event_t evento, esp_spp_cb_param_t *param) {
+  (void)param;
   if (evento == ESP_SPP_SRV_OPEN_EVT) celularChegou = true;
-  if (evento == ESP_SPP_CLOSE_EVT)    celularSaiu = true;
+  if (evento == ESP_SPP_CLOSE_EVT) celularSaiu = true;
 }
 
 bool temFix() {
   return gps.location.isValid() && gps.location.age() < 3000;
 }
 
-// FIX = posição válida | BUSCANDO = módulo responde, sem satélites
-// SEMDADOS = nada chega do módulo (fio trocado ou sem energia)
 String estadoGPS() {
   if (millis() > 5000 && gps.charsProcessed() < 10) return "SEMDADOS";
   return temFix() ? "FIX" : "BUSCANDO";
 }
 
 String resumoGPS() {
-  String e = estadoGPS();
-  if (e == "SEMDADOS") return "GPS sem dados (confira TX/RX do modulo)";
-  if (e == "BUSCANDO")
+  const String estado = estadoGPS();
+  if (estado == "SEMDADOS") return "GPS sem dados (confira TX/RX do modulo)";
+  if (estado == "BUSCANDO")
     return "GPS buscando satelites (" + String(gps.satellites.value()) + " visiveis)";
   return "Local: https://maps.google.com/?q=" +
          String(gps.location.lat(), 6) + "," + String(gps.location.lng(), 6) +
          "\nSatelites: " + String(gps.satellites.value());
 }
 
-// Junta caracteres até o "\n" sem travar o loop
 bool lerLinha(Stream &s, String &buf, String &saida) {
   while (s.available()) {
-    char c = s.read();
+    const char c = static_cast<char>(s.read());
     if (c == '\r') continue;
     if (c == '\n') {
       saida = buf;
@@ -73,6 +109,114 @@ bool lerLinha(Stream &s, String &buf, String &saida) {
     }
   }
   return false;
+}
+
+void iniciarWiFi() {
+  const wl_status_t status = WiFi.status();
+  if (status == WL_CONNECTED) {
+    if (!wiFiConectadoReportado) {
+      Serial.print("INFO|Wi-Fi conectado. IP: ");
+      Serial.print(WiFi.localIP());
+      Serial.printf(" | sinal (RSSI): %d dBm | DNS: %s\n", WiFi.RSSI(),
+                    WiFi.dnsIP().toString().c_str());
+      wiFiConectadoReportado = true;
+    }
+    return;
+  }
+  if (wiFiConectadoReportado) {
+    Serial.println("INFO|Wi-Fi desconectado.");
+    wiFiConectadoReportado = false;
+  }
+  if (status == WL_IDLE_STATUS || status == WL_SCAN_COMPLETED) return;
+  if (wiFiIniciado && millis() - ultimaTentativaWiFi < INTERVALO_WIFI_MS) return;
+
+  ultimaTentativaWiFi = millis();
+  wiFiIniciado = true;
+  Serial.printf("INFO|Tentando conectar ao hotspot (estado Wi-Fi %d).\n", status);
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+}
+
+void atualizarHoraRede() {
+  if (WiFi.status() != WL_CONNECTED) return;
+  if (!ntpSolicitado) {
+    configTime(0, 0, "pool.ntp.org", "time.google.com");
+    ntpSolicitado = true;
+    Serial.println("INFO|Sincronizando horario para conexao HTTPS.");
+  }
+  if (horaSincronizada) return;
+
+  struct tm hora;
+  if (getLocalTime(&hora, 10)) {
+    horaSincronizada = true;
+    Serial.println("INFO|Horario sincronizado.");
+  }
+}
+
+bool publicarGPS() {
+  if (WiFi.status() != WL_CONNECTED) {
+    Serial.printf("DIAG|Etapa 1 FALHOU: Wi-Fi nao conectado (estado %d).\n", WiFi.status());
+    return false;
+  }
+  Serial.println("DIAG|Etapa 1 OK: Wi-Fi conectado.");
+#if USAR_HTTPS
+  if (!horaSincronizada) {
+    Serial.println("DIAG|Etapa 2 FALHOU: horario NTP ainda nao sincronizou.");
+    return false;
+  }
+  Serial.println("DIAG|Etapa 2 OK: horario sincronizado.");
+#endif
+
+  const bool fix = temFix();
+  String corpo = "api_key=" + String(THINGSPEAK_WRITE_KEY);
+  corpo += "&field5=" + String(fix ? 1 : 0);
+  corpo += "&field4=" + String(gps.satellites.value());
+  if (fix) {
+    corpo += "&field1=" + String(gps.location.lat(), 6);
+    corpo += "&field2=" + String(gps.location.lng(), 6);
+    corpo += "&field3=" + String(gps.speed.isValid() ? gps.speed.kmph() : 0.0, 1);
+  }
+
+  Serial.printf("DIAG|Memoria livre: %u bytes | maior bloco: %u bytes\n",
+                ESP.getFreeHeap(), ESP.getMaxAllocHeap());
+
+#if USAR_HTTPS
+  WiFiClientSecure cliente;
+  cliente.setCACert(DIGICERT_GLOBAL_ROOT_G2);
+  const char *url = THINGSPEAK_UPDATE_URL;
+#else
+  WiFiClient cliente;
+  const char *url = THINGSPEAK_UPDATE_URL_HTTP;
+#endif
+  HTTPClient http;
+  http.setReuse(false);  
+  http.setTimeout(8000);
+  const bool iniciou = http.begin(cliente, url);
+  if (!iniciou) {
+    Serial.println("DIAG|Etapa 3 FALHOU: nao foi possivel iniciar a conexao.");
+    return false;
+  }
+  http.addHeader("Content-Type", "application/x-www-form-urlencoded");
+  const int codigoHTTP = http.POST(corpo);
+  const String resposta = codigoHTTP > 0 ? http.getString() : "";
+  http.end();
+
+  if (codigoHTTP < 0) {
+    // Numero negativo = nem chegou no ThingSpeak (DNS, TLS, memoria, timeout).
+    Serial.printf("DIAG|Etapa 3 FALHOU: conexao com o ThingSpeak (%d = %s).\n",
+                  codigoHTTP, http.errorToString(codigoHTTP).c_str());
+    return false;
+  }
+  Serial.printf("DIAG|Etapa 3 OK: ThingSpeak respondeu HTTP %d.\n", codigoHTTP);
+  if (codigoHTTP != HTTP_CODE_OK || resposta.toInt() == 0) {
+    // Resposta "0" = ThingSpeak recusou: Write Key errada ou envio rapido demais (<15 s).
+    Serial.printf("DIAG|Etapa 4 FALHOU: ThingSpeak recusou (HTTP %d, resposta '%s').\n",
+                  codigoHTTP, resposta.c_str());
+    return false;
+  }
+  Serial.println("DIAG|Etapa 4 OK: dado gravado no canal.");
+  if (!fix) Serial.println("DIAG|ATENCAO: enviado SEM coordenadas (GPS sem fix). O mapa nao vai mover.");
+  Serial.printf("INFO|GPS publicado no ThingSpeak. Registro %s.\n", resposta.c_str());
+  return true;
 }
 
 void avisarCelular(const String &tipo, const String &hora) {
@@ -89,33 +233,36 @@ void avisarCelular(const String &tipo, const String &hora) {
 }
 
 void setup() {
-  Serial.begin(115200);                       // USB com o site
+  Serial.begin(115200);
   SerialGPS.setRxBufferSize(1024);
-  SerialGPS.begin(9600, SERIAL_8N1, GPS_RX, GPS_TX);       // NEO-6M usa 9600
-  SerialArduino.begin(9600, SERIAL_8N1, ARD_RX, ARD_TX);   // Arduino dos botões
+  SerialGPS.begin(9600, SERIAL_8N1, GPS_RX, GPS_TX);
+  SerialArduino.begin(9600, SERIAL_8N1, ARD_RX, ARD_TX);
+
   SerialBT.register_callback(btEvento);
-  SerialBT.begin("ESP32-Mateus");
-  Serial.println("INFO|Pronto. Aguardando celular no Bluetooth.");
+  SerialBT.begin("ESP32-MovBus");
+
+  WiFi.mode(WIFI_STA);
+  WiFi.setAutoReconnect(true);
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  wiFiIniciado = true;
+  ultimaTentativaWiFi = millis();
+
+  Serial.println("INFO|Pronto. GPS por USB; rastreamento remoto pelo hotspot e ThingSpeak.");
 }
 
 void loop() {
   String msg;
-
-  // 1) Alimenta o TinyGPS com as frases NMEA que chegam do módulo
   while (SerialGPS.available()) gps.encode(SerialGPS.read());
 
-  // 2) Site -> ESP32  (ex.: "EMERGENCIA|14:32")
   if (lerLinha(Serial, bufPC, msg)) {
-    int barra = msg.indexOf('|');
-    String tipo = barra < 0 ? msg : msg.substring(0, barra);
-    String hora = barra < 0 ? "" : msg.substring(barra + 1);
+    const int separador = msg.indexOf('|');
+    const String tipo = separador < 0 ? msg : msg.substring(0, separador);
+    const String hora = separador < 0 ? "" : msg.substring(separador + 1);
     if (tipo == "EMERGENCIA" || tipo == "MANUTENCAO") avisarCelular(tipo, hora);
   }
 
-  // 3) Arduino dos botões -> site (repassa "CIMA", "CONFIRMAR"...)
   if (lerLinha(SerialArduino, bufArd, msg)) Serial.println(msg);
 
-  // 4) Celular -> ESP32  (comandos digitados no app de terminal)
   if (lerLinha(SerialBT, bufBT, msg)) {
     msg.toUpperCase();
     if (msg == "GPS") {
@@ -130,7 +277,6 @@ void loop() {
     }
   }
 
-  // 5) Celular entrou ou saiu do Bluetooth
   if (celularChegou) {
     celularChegou = false;
     Serial.println("INFO|Celular conectado ao Bluetooth.");
@@ -143,8 +289,7 @@ void loop() {
     Serial.println("INFO|Celular desconectado do Bluetooth.");
   }
 
-  // 6) A cada 1 s manda para o site:  GPS|estado|lat|lon|satelites|kmh
-  if (millis() - ultimoGPS >= 1000) {
+  if (millis() - ultimoGPS >= INTERVALO_GPS_MS) {
     ultimoGPS = millis();
     Serial.print("GPS|");
     Serial.print(estadoGPS());
@@ -162,7 +307,13 @@ void loop() {
     Serial.println(gps.speed.isValid() ? gps.speed.kmph() : 0.0, 1);
   }
 
-  // 7) Modo AUTO: o celular recebe a posição a cada 10 s
+  iniciarWiFi();
+  atualizarHoraRede();
+  if (millis() - ultimaPublicacao >= INTERVALO_NUVEM_MS) {
+    ultimaPublicacao = millis();
+    if (!publicarGPS()) Serial.println("INFO|GPS ainda nao publicado; confira Wi-Fi e ThingSpeak.");
+  }
+
   if (autoCelular && SerialBT.hasClient() && millis() - ultimoAuto >= 10000) {
     ultimoAuto = millis();
     SerialBT.println(resumoGPS());
